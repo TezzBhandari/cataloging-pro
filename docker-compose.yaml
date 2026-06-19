@@ -1,0 +1,29 @@
+services:
+  catalog-backend:
+    image: catalog-server:local
+    container_name: catalog-backend
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    env_file:
+      - ./.env
+    networks:
+      - catalog-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+      - "auth.neuroretail.dev:host-gateway"
+
+  catalog-frontend:
+    image: catalog-ui:local
+    container_name: catalog-frontend
+    restart: unless-stopped
+    depends_on:
+      - catalog-backend
+    ports:
+      - "3001:3001"
+    networks:
+      - catalog-network
+
+networks:
+  catalog-network:
+    driver: bridge

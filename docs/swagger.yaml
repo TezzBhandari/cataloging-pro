@@ -1,0 +1,385 @@
+basePath: /api/v1
+definitions:
+  dto.AuthTokens:
+    properties:
+      access_token:
+        type: string
+      refresh_token:
+        type: string
+    type: object
+  dto.LoginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    required:
+    - email
+    - password
+    type: object
+  dto.RegisterRequest:
+    properties:
+      email:
+        type: string
+      firstname:
+        maxLength: 50
+        minLength: 2
+        type: string
+      gender:
+        allOf:
+        - $ref: '#/definitions/model.Gender'
+        enum:
+        - male
+        - female
+        - other
+      lastname:
+        maxLength: 50
+        minLength: 2
+        type: string
+      password:
+        type: string
+      phone_number:
+        type: string
+      profile_image:
+        type: string
+    required:
+    - email
+    - firstname
+    - gender
+    - lastname
+    - password
+    - phone_number
+    type: object
+  errors.InvalidInputErr:
+    additionalProperties:
+      items:
+        type: string
+      type: array
+    type: object
+  framework.APIErrResponse:
+    properties:
+      errorDetail:
+        items:
+          type: string
+        type: array
+      message:
+        type: string
+      status:
+        $ref: '#/definitions/framework.ResponseStatus'
+      validationError:
+        $ref: '#/definitions/errors.InvalidInputErr'
+    type: object
+  framework.APISuccessResponse:
+    properties:
+      data: {}
+      message:
+        description: StatusCode int            `json:"statusCode"`
+        type: string
+      status:
+        $ref: '#/definitions/framework.ResponseStatus'
+    type: object
+  framework.ResponseStatus:
+    enum:
+    - failure
+    - success
+    type: string
+    x-enum-varnames:
+    - Failure
+    - Success
+  model.Gender:
+    enum:
+    - male
+    - female
+    - other
+    type: string
+    x-enum-varnames:
+    - Male
+    - Female
+    - Other
+  model.RegistrationStepEnum:
+    enum:
+    - registration_flow
+    - profile
+    - complete
+    type: string
+    x-enum-varnames:
+    - RegistrationFlow
+    - RegistrationStepProfile
+    - RegistrationStepComplete
+  model.User:
+    properties:
+      avatar_url:
+        type: string
+      created_at:
+        type: string
+      deleted_at:
+        type: string
+      email:
+        type: string
+      firstname:
+        example: tezz
+        type: string
+      gender:
+        $ref: '#/definitions/model.Gender'
+      id:
+        example: 1
+        type: integer
+      last_login:
+        type: string
+      last_updated_at:
+        type: string
+      lastname:
+        type: string
+      phone_number:
+        type: string
+      registration_step:
+        $ref: '#/definitions/model.RegistrationStepEnum'
+      status:
+        $ref: '#/definitions/model.UserStatus'
+    type: object
+  model.UserStatus:
+    enum:
+    - pending_verification
+    - active
+    - Suspended
+    type: string
+    x-enum-varnames:
+    - PendingVerification
+    - Active
+    - Suspended
+externalDocs:
+  description: OpenAPI
+  url: https://swagger.io/resources/open-api/
+host: localhost:4040
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: This is a sample server celler server.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: Loksewa Example API
+  version: "1.0"
+paths:
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: Authenticates a user and returns access and refresh tokens
+      parameters:
+      - description: Login credentials
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/framework.APISuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AuthTokens'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+      summary: User Login
+      tags:
+      - auth
+  /auth/me:
+    get:
+      description: Retrieves the profile information of the currently authenticated
+        user
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/framework.APISuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.User'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+      security:
+      - BearerAuth: []
+      summary: Get Current User
+      tags:
+      - auth
+  /auth/oauth/{provider}:
+    get:
+      consumes:
+      - application/json
+      description: Initiates the OAuth login flow by redirecting to the provider's
+        authorization page
+      parameters:
+      - description: OAuth Provider (e.g., central)
+        in: path
+        name: provider
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "302":
+          description: Redirect to provider
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+      summary: Initiate OAuth login
+      tags:
+      - auth
+  /auth/oauth/callback/{provider}:
+    get:
+      consumes:
+      - application/json
+      description: Handles the callback from OAuth provider and exchanges the authorization
+        code for tokens
+      parameters:
+      - description: OAuth Provider (e.g., central)
+        in: path
+        name: provider
+        required: true
+        type: string
+      - description: Authorization code from provider
+        in: query
+        name: code
+        required: true
+        type: string
+      - description: State parameter for CSRF protection
+        in: query
+        name: state
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/framework.APISuccessResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/dto.AuthTokens'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+      summary: OAuth Callback
+      tags:
+      - auth
+  /auth/refresh-token:
+    post:
+      description: Exchanges a valid refresh token for a new access token
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/framework.APISuccessResponse'
+            - properties:
+                data:
+                  additionalProperties:
+                    type: string
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+      security:
+      - BearerAuth: []
+      summary: Exchange Refresh Token
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Registers a new user account
+      parameters:
+      - description: Registration details
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/dto.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/framework.APISuccessResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/framework.APIErrResponse'
+      summary: User Registration
+      tags:
+      - auth
+securityDefinitions:
+  BasicAuth:
+    type: basic
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

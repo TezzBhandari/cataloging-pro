@@ -1,0 +1,10 @@
+databaseChangeLog:
+  - changeSet:
+      id: 00001-create-identity-session
+      author: tezz
+      changes:
+        - sqlFile:
+            path: db/migrations/00001-create-identity-session.sql
+            relativeToChangelogFile: false
+            splitStatements: true
+            stripComments: true
